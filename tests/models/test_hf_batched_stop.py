@@ -145,3 +145,12 @@ def test_habana_output_has_no_bucket_padding():
         attention_mask=torch.ones(1, 2),
     )
     assert output.tolist() == [[5, 6, 7, 8]]
+
+def test_overlapping_special_stops_are_order_independent():
+    tok = make_tokenizer("<|endoftext|>", "<pad>")
+    header = "<|start|> user <|end|>"
+    ids = tok.encode(f"42 {header} more")
+
+    for stops in (["<|end|>", header], [header, "<|end|>"]):
+        kept = utils_hf.truncate_at_special_stop(ids, stops, tok)
+        assert kept == tok.encode("42"), (stops, kept)
